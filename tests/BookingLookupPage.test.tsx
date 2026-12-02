@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import BookingLookupPage from "../src/features/booking-lookup/BookingLookupPage";
 import ReservationLookupPage from "../src/features/booking-lookup/ReservationLookupPage";
 import {
   requestReservationLookupCode,
@@ -14,51 +13,55 @@ vi.mock("../src/services/api", () => ({
   verifyReservationLookupCode: vi.fn(),
 }));
 
-describe("BookingLookupPage", () => {
+describe("ReservationLookupPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(requestReservationLookupCode).mockResolvedValue({
       challengeId: "challenge-123",
       message: "Verification code has been sent.",
     });
-    vi.mocked(verifyReservationLookupCode).mockResolvedValue({
-      bookingReference: "HTL-26-A8K92F",
-      checkInDate: "2030-06-10",
-      checkOutDate: "2030-06-12",
-      status: "CONFIRMED",
-      rooms: [
+    vi.mocked(verifyReservationLookupCode).mockResolvedValue([
         {
-          roomTypeCode: "STD",
-          roomTypeName: "Standard",
-          category: "PRIVATE",
-          imageKey: "PVT_SD",
-          quantity: 2,
+          bookingReference: "HTL-26-A8K92F",
+          checkInDate: "2030-06-10",
+          checkOutDate: "2030-06-12",
+          status: "CONFIRMED",
+          rooms: [
+            {
+              roomTypeCode: "STD",
+              roomTypeName: "Standard",
+              category: "PRIVATE",
+              imageKey: "PVT_SD",
+              quantity: 2,
+            },
+            {
+              roomTypeCode: "DRM4",
+              roomTypeName: "Four-bed dormitory",
+              category: "DORMITORY",
+              imageKey: "DRM_4M",
+              quantity: 2,
+            },
+          ],
+          paymentStatus: "CAPTURED",
         },
         {
-          roomTypeCode: "DRM4",
-          roomTypeName: "Four-bed dormitory",
-          category: "DORMITORY",
-          imageKey: "DRM_4M",
-          quantity: 2,
+          bookingReference: "HTL-26-ZX81QW",
+          checkInDate: "2030-07-10",
+          checkOutDate: "2030-07-12",
+          status: "PENDING",
+          rooms: [],
+          paymentStatus: "PENDING",
         },
-      ],
-      paymentStatus: "CAPTURED",
-    });
+    ]);
   });
 
-  it("navigates to reservation details after the verification code is accepted", async () => {
+  it("shows all reservations in the lookup page after one email code is accepted", async () => {
     render(
-      <MemoryRouter initialEntries={["/reservation-lookup"]}>
-        <Routes>
-          <Route element={<ReservationLookupPage />} path="/reservation-lookup" />
-          <Route element={<BookingLookupPage />} path="/booking-lookup" />
-        </Routes>
+      <MemoryRouter>
+        <ReservationLookupPage />
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText("Booking reference"), {
-      target: { value: "HTL-26-A8K92F" },
-    });
     fireEvent.change(screen.getByLabelText("Booking email"), {
       target: { value: "guest@example.com" },
     });
@@ -66,11 +69,17 @@ describe("BookingLookupPage", () => {
     fireEvent.change(await screen.findByLabelText("Eight-digit verification code"), {
       target: { value: "12345678" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "View reservation" }));
+    fireEvent.click(screen.getByRole("button", { name: "View reservations" }));
 
-    expect(await screen.findByRole("heading", { name: "Your reservation details." })).toBeInTheDocument();
-    expect(verifyReservationLookupCode).toHaveBeenCalledWith("challenge-123", "12345678");
+    expect(await screen.findByRole("heading", { name: "Your reservations" })).toBeInTheDocument();
+    expect(requestReservationLookupCode).toHaveBeenCalledWith("guest@example.com");
+    expect(verifyReservationLookupCode).toHaveBeenCalledWith(
+      "challenge-123",
+      "guest@example.com",
+      "12345678",
+    );
     expect(screen.getByText("HTL-26-A8K92F")).toBeInTheDocument();
+    expect(screen.getByText("HTL-26-ZX81QW")).toBeInTheDocument();
     expect(screen.getByText("Jun 10, 2030")).toBeInTheDocument();
     expect(screen.getByText("Standard")).toBeInTheDocument();
     expect(screen.getByText("2 rooms")).toBeInTheDocument();
@@ -81,10 +90,8 @@ describe("BookingLookupPage", () => {
 
   it("offers room browsing to guests who do not have a reservation", () => {
     render(
-      <MemoryRouter initialEntries={["/reservation-lookup"]}>
-        <Routes>
-          <Route element={<ReservationLookupPage />} path="/reservation-lookup" />
-        </Routes>
+      <MemoryRouter>
+        <ReservationLookupPage />
       </MemoryRouter>,
     );
 
@@ -93,19 +100,4 @@ describe("BookingLookupPage", () => {
     expect(screen.getByRole("link", { name: "Book your stay" })).toHaveAttribute("href", "/rooms");
   });
 
-  it("offers a route back to lookup when opened without verified reservation state", () => {
-    render(
-      <MemoryRouter initialEntries={["/booking-lookup"]}>
-        <Routes>
-          <Route element={<BookingLookupPage />} path="/booking-lookup" />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole("heading", { name: "No reservation details yet." })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Find a reservation" })).toHaveAttribute(
-      "href",
-      "/reservation-lookup",
-    );
-  });
 });

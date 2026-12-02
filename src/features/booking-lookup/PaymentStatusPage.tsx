@@ -73,7 +73,7 @@ export default function PaymentStatusPage() {
           latestStatus.paymentStatus === "CAPTURED" &&
           latestStatus.reservationStatus !== "CONFIRMED"
         ) {
-          setError("Payment was received, but the reservation is not confirmed. Please contact the hotel with your booking reference.");
+          setError("Payment was received, but the reservation is not confirmed. Please contact the hotel for assistance.");
         }
         clearTimeout(deadlineTimer);
       } catch (requestError) {
@@ -144,16 +144,9 @@ export default function PaymentStatusPage() {
                 : "We’re checking your payment with Stripe. This usually takes a few seconds."}
       </p>
 
-      {(status?.bookingReference || booking?.bookingReference) && (
-        <div className="payment-booking-summary">
-          <span>Booking reference</span>
-          <strong>{status?.bookingReference ?? booking?.bookingReference}</strong>
-        </div>
-      )}
-
       {!isPaid && isFailed && booking && (
         <p className="payment-retry-note">
-          Your booking reference is saved for this browser session. You can try checkout again if your room hold is still active.
+          Your room hold may still be active. You can try checkout again while it remains active.
         </p>
       )}
 

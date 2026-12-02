@@ -49,11 +49,31 @@ export function SiteHeader({ menuOpen, onMenuClose, onMenuToggle }: SiteHeaderPr
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="container footer-inner">
-        <Link aria-label="Hotel home" className="footer-brand" to="/">
-          HOTEL
-        </Link>
-        <span>© {new Date().getFullYear()} Hotel</span>
+      <div className="footer-grid">
+        <div className="footer-col footer-brand-col">
+          <Link aria-label="Hotel home" className="footer-brand" to="/">
+            HOTEL
+          </Link>
+          <span>© {new Date().getFullYear()} Hotel. All rights reserved.</span>
+        </div>
+        <div className="footer-col">
+          <h4>Explore</h4>
+          <ul>
+            <li><Link to="/rooms">Rooms</Link></li>
+          </ul>
+        </div>
+        <div className="footer-col">
+          <h4>About</h4>
+          <ul>
+            <li><Link to="/about">The hotel</Link></li>
+          </ul>
+        </div>
+        <div className="footer-col">
+          <h4>Guest services</h4>
+          <ul>
+            <li><Link to="/reservation-lookup">Find booking</Link></li>
+          </ul>
+        </div>
       </div>
     </footer>
   );

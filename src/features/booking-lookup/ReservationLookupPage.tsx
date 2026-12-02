@@ -1,21 +1,40 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, CircleAlert } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, BedDouble, CalendarDays, CircleAlert, CircleCheck, CreditCard } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   getApiErrorMessage,
   requestReservationLookupCode,
   verifyReservationLookupCode,
 } from "../../services/api";
+import type { ReservationLookupResponse } from "../../types/api";
+import { formatDate } from "../../utils/dates";
+import { getRoomImageUrl } from "../../utils/roomImages";
+
+const reservationStatusLabels: Record<ReservationLookupResponse["status"], string> = {
+  PENDING: "Pending",
+  CONFIRMED: "Confirmed",
+  CHECKED_IN: "Checked in",
+  CHECKED_OUT: "Checked out",
+  CANCELLED: "Cancelled",
+  NO_SHOW: "No-show",
+};
+
+const paymentStatusLabels = {
+  PENDING: "Pending",
+  AUTHORIZED: "Authorized",
+  CAPTURED: "Paid",
+  REFUNDED: "Refunded",
+  FAILED: "Failed",
+} as const;
 
 export default function ReservationLookupPage() {
-  const navigate = useNavigate();
-  const [bookingReference, setBookingReference] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [challengeId, setChallengeId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [reservations, setReservations] = useState<ReservationLookupResponse[] | null>(null);
   const [isRequestingCode, setIsRequestingCode] = useState(false);
   const [isVerifyingCode, setIsVerifyingCode] = useState(false);
 
@@ -23,9 +42,11 @@ export default function ReservationLookupPage() {
     event.preventDefault();
     setError("");
     setMessage("");
+    setReservations(null);
+    setCode("");
     setIsRequestingCode(true);
     try {
-      const response = await requestReservationLookupCode(bookingReference.trim(), email.trim());
+      const response = await requestReservationLookupCode(email.trim());
       setChallengeId(response.challengeId);
       setMessage(response.message);
     } catch (requestError) {
@@ -41,11 +62,8 @@ export default function ReservationLookupPage() {
     setError("");
     setIsVerifyingCode(true);
     try {
-      const response = await verifyReservationLookupCode(challengeId, code.trim());
-      navigate("/booking-lookup", {
-        replace: true,
-        state: { reservation: response },
-      });
+      const response = await verifyReservationLookupCode(challengeId, email.trim(), code.trim());
+      setReservations(response);
     } catch (requestError) {
       setError(getApiErrorMessage(requestError));
     } finally {
@@ -53,14 +71,22 @@ export default function ReservationLookupPage() {
     }
   }
 
+  function resetLookup() {
+    setChallengeId("");
+    setCode("");
+    setMessage("");
+    setError("");
+    setReservations(null);
+  }
+
   return (
     <section aria-labelledby="reservation-lookup-title" className="find-booking-page">
       <header className="find-booking-hero">
         <div className="container find-booking-hero-content">
           <p className="eyebrow eyebrow-light">Guest services</p>
-          <h1 id="reservation-lookup-title">Find your reservation.</h1>
+          <h1 id="reservation-lookup-title">Find your reservations.</h1>
           <p className="find-booking-description">
-            View your stay details with your booking reference and booking email. We’ll send you a secure code to verify your reservation.
+            Enter the email address used for your bookings. We’ll send one secure code to view all reservations associated with it.
           </p>
         </div>
       </header>
@@ -68,30 +94,13 @@ export default function ReservationLookupPage() {
         <div className="reservation-lookup-panel">
           <form className="booking-form lookup-form" onSubmit={requestCode}>
             <label className="form-field">
-              <span>Booking reference</span>
-              <input
-                autoComplete="off"
-                maxLength={24}
-                onChange={(event) => {
-                  setBookingReference(event.target.value);
-                  setChallengeId("");
-                  setCode("");
-                  setMessage("");
-                }}
-                required
-                value={bookingReference}
-              />
-            </label>
-            <label className="form-field">
               <span>Booking email</span>
               <input
                 autoComplete="email"
                 maxLength={254}
                 onChange={(event) => {
                   setEmail(event.target.value);
-                  setChallengeId("");
-                  setCode("");
-                  setMessage("");
+                  resetLookup();
                 }}
                 required
                 type="email"
@@ -103,7 +112,12 @@ export default function ReservationLookupPage() {
             </button>
           </form>
 
-          {message && <p aria-live="polite" className="notice notice-success">{message}</p>}
+          {message && (
+            <div aria-live="polite" className="notice notice-success lookup-success-notice" role="status">
+              <CircleCheck aria-hidden="true" size={19} />
+              <p>{message}</p>
+            </div>
+          )}
           {error && (
             <div aria-live="polite" className="notice notice-error" role="alert">
               <CircleAlert aria-hidden="true" size={18} />
@@ -127,11 +141,83 @@ export default function ReservationLookupPage() {
                 />
               </label>
               <button className="button button-dark" disabled={isVerifyingCode} type="submit">
-                {isVerifyingCode ? "Checking code…" : "View reservation"}
+                {isVerifyingCode ? "Checking code…" : "View reservations"}
                 {!isVerifyingCode && <ArrowRight aria-hidden="true" size={16} />}
               </button>
-              <p className="field-hint">The code expires in 10 minutes. Check your spam folder if it doesn’t arrive.</p>
             </form>
+          )}
+
+          {reservations && (
+            <section aria-live="polite" aria-labelledby="verified-reservations-title" className="verified-reservations">
+              <h2 id="verified-reservations-title">
+                {reservations.length === 0 ? "No reservations found." : "Your reservations"}
+              </h2>
+              {reservations.map((reservation) => {
+                const paymentStatusLabel = reservation.paymentStatus
+                  ? paymentStatusLabels[reservation.paymentStatus]
+                  : "Not started";
+                return (
+                  <article
+                    aria-label={`Reservation ${reservation.bookingReference}`}
+                    className="booking-lookup-card-dialog"
+                    key={reservation.bookingReference}
+                  >
+                    <header className="booking-lookup-card-header">
+                      <div>
+                        <span>Booking reference</span>
+                        <strong>{reservation.bookingReference}</strong>
+                      </div>
+                      <span className={`booking-lookup-status is-${reservation.status.toLowerCase().replaceAll("_", "-")}`}>
+                        {reservationStatusLabels[reservation.status]}
+                      </span>
+                    </header>
+
+                    <dl className="booking-lookup-card-dates">
+                      <div>
+                        <dt><CalendarDays aria-hidden="true" size={16} /> Check-in</dt>
+                        <dd><time dateTime={reservation.checkInDate}>{formatDate(reservation.checkInDate)}</time></dd>
+                      </div>
+                      <div>
+                        <dt><CalendarDays aria-hidden="true" size={16} /> Check-out</dt>
+                        <dd><time dateTime={reservation.checkOutDate}>{formatDate(reservation.checkOutDate)}</time></dd>
+                      </div>
+                    </dl>
+
+                    <section className="booking-lookup-card-rooms">
+                      <h3><BedDouble aria-hidden="true" size={19} /> Rooms and beds</h3>
+                      {reservation.rooms.length > 0 ? (
+                        <ul>
+                          {reservation.rooms.map((room) => (
+                            <li className="booking-lookup-room-card" key={room.roomTypeCode}>
+                              <img alt="" loading="lazy" src={getRoomImageUrl(room.imageKey)} />
+                              <div>
+                                <h4>{room.roomTypeName}</h4>
+                                <p>
+                                  <BedDouble aria-hidden="true" size={15} />
+                                  {room.category === "DORMITORY"
+                                    ? `${room.quantity} ${room.quantity === 1 ? "bed" : "beds"}`
+                                    : `${room.quantity} ${room.quantity === 1 ? "room" : "rooms"}`}
+                                </p>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="booking-lookup-unavailable">Room details are not available.</p>
+                      )}
+                    </section>
+
+                    <div className={`booking-lookup-payment is-${reservation.paymentStatus?.toLowerCase() ?? "not-started"}`}>
+                      <CreditCard aria-hidden="true" size={20} />
+                      <div>
+                        <span>Payment status</span>
+                        <strong>{paymentStatusLabel}</strong>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
           )}
         </div>
         <aside aria-labelledby="find-booking-new-stay-title" className="find-booking-new-stay">

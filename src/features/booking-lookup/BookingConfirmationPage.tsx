@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router-dom";
 
 const confirmationStateSchema = z.object({
   confirmation: z.object({
-    bookingReference: z.string().min(1),
     reservationStatus: z.literal("CONFIRMED"),
     paymentStatus: z.literal("CAPTURED"),
   }),
@@ -35,8 +34,6 @@ export default function BookingConfirmationPage() {
     );
   }
 
-  const confirmation = parsedState.data.confirmation;
-
   return (
     <section
       aria-labelledby="booking-confirmation-title"
@@ -49,14 +46,8 @@ export default function BookingConfirmationPage() {
         </div>
         <p className="eyebrow">Booking confirmed</p>
         <h1 id="booking-confirmation-title">Your stay is all set.</h1>
-        <p className="booking-confirmation-lead">
-          Your payment was successful. Use your booking reference to securely look up your reservation details.
-        </p>
+        
       </header>
-
-      <p className="booking-confirmation-reference">
-        Booking reference: <strong>{confirmation.bookingReference}</strong>
-      </p>
 
       <div className="result-actions">
         <Link className="button button-dark" to="/reservation-lookup">

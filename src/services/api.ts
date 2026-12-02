@@ -44,23 +44,23 @@ export async function createReservation(
 }
 
 export async function requestReservationLookupCode(
-  bookingReference: string,
   email: string,
 ): Promise<ReservationLookupChallengeResponse> {
   const { data } = await api.post<ReservationLookupChallengeResponse>(
     "/public/reservation-lookups",
-    { bookingReference, email },
+    { email },
   );
   return data;
 }
 
 export async function verifyReservationLookupCode(
   challengeId: string,
+  email: string,
   code: string,
-): Promise<ReservationLookupResponse> {
-  const { data } = await api.post<ReservationLookupResponse>(
+): Promise<ReservationLookupResponse[]> {
+  const { data } = await api.post<ReservationLookupResponse[]>(
     `/public/reservation-lookups/${encodeURIComponent(challengeId)}/verify`,
-    { code },
+    { email, code },
   );
   return data;
 }

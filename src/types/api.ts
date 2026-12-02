@@ -80,7 +80,6 @@ export interface CheckoutSessionResponse {
 
 export interface CheckoutStatusResponse {
   reservationId: string;
-  bookingReference: string;
   reservationStatus: ReservationStatus;
   paymentStatus: "PENDING" | "AUTHORIZED" | "CAPTURED" | "REFUNDED" | "FAILED";
 }

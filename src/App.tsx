@@ -9,7 +9,6 @@ import HomePage from "./features/home/HomePage";
 import RoomsPage from "./features/rooms/RoomsPage";
 
 const ReservationLookupPage = lazy(() => import("./features/booking-lookup/ReservationLookupPage"));
-const BookingLookupPage = lazy(() => import("./features/booking-lookup/BookingLookupPage"));
 const BookingConfirmationPage = lazy(() => import("./features/booking-lookup/BookingConfirmationPage"));
 
 function NotFoundPage() {
@@ -38,14 +37,6 @@ export default function App() {
             element={
               <Suspense fallback={<div className="loading-state" role="status">Loading reservation lookup…</div>}>
                 <ReservationLookupPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="booking-lookup"
-            element={
-              <Suspense fallback={<div className="loading-state" role="status">Loading reservation details…</div>}>
-                <BookingLookupPage />
               </Suspense>
             }
           />

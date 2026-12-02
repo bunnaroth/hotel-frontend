@@ -18,7 +18,6 @@ describe("Public booking payment confirmation", () => {
     vi.mocked(getCheckoutStatus).mockReset();
     vi.mocked(getCheckoutStatus).mockResolvedValue({
       reservationId: "a1db2032-38d9-4efb-9a1f-461e2b15a400",
-      bookingReference: "HTL-26-A8K92F",
       reservationStatus: "CONFIRMED",
       paymentStatus: "CAPTURED",
     } satisfies CheckoutStatusResponse);
@@ -50,7 +49,7 @@ describe("Public booking payment confirmation", () => {
     });
   });
 
-  it("confirms payment and directs guests to look up full reservation details", async () => {
+  it("confirms payment without displaying the booking reference", async () => {
     render(
       <MemoryRouter initialEntries={["/payment/success?session_id=cs_test_123"]}>
         <Routes>
@@ -70,7 +69,7 @@ describe("Public booking payment confirmation", () => {
       totalAmount: "250.00",
       currency: "USD",
     });
-    expect(screen.getByText("HTL-26-A8K92F")).toBeInTheDocument();
+    expect(screen.queryByText("HTL-26-A8K92F")).not.toBeInTheDocument();
     expect(screen.queryByRole("article", { name: "Booking HTL-26-A8K92F" })).not.toBeInTheDocument();
     expect(screen.queryByText("Standard")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Look up reservation details" })).toHaveAttribute(
@@ -83,7 +82,6 @@ describe("Public booking payment confirmation", () => {
     vi.useFakeTimers();
     vi.mocked(getCheckoutStatus).mockResolvedValue({
       reservationId: "a1db2032-38d9-4efb-9a1f-461e2b15a400",
-      bookingReference: "HTL-26-A8K92F",
       reservationStatus: "PENDING",
       paymentStatus: "PENDING",
     } satisfies CheckoutStatusResponse);
@@ -106,7 +104,6 @@ describe("Public booking payment confirmation", () => {
 
     vi.mocked(getCheckoutStatus).mockResolvedValue({
       reservationId: "a1db2032-38d9-4efb-9a1f-461e2b15a400",
-      bookingReference: "HTL-26-A8K92F",
       reservationStatus: "CONFIRMED",
       paymentStatus: "CAPTURED",
     } satisfies CheckoutStatusResponse);
